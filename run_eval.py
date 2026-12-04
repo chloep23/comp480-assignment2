@@ -208,6 +208,8 @@ def main(argv=None):
     parser.add_argument("--config", choices=CONFIGS, default="baseline")
     parser.add_argument("--limit", type=int, help="run only the first N tasks")
     parser.add_argument("--tid", help="run only this task id")
+    parser.add_argument("--resume", action="store_true",
+                        help="keep tasks already in the results file and run only the rest")
     args = parser.parse_args(argv)
 
     env = os.path.join(DATASETS, args.dataset, "env")
@@ -225,9 +227,23 @@ def main(argv=None):
     out_path = os.path.join(out_dir, "%s.jsonl" % args.config)
     run_root = os.path.join(ROOT, "runs", args.dataset, args.config)
 
-    passed = 0
-    with open(out_path, "w", encoding="utf-8") as out:
+    done = {}
+    if args.resume and os.path.exists(out_path):
+        with open(out_path, encoding="utf-8") as handle:
+            done = {r["tid"]: r for r in map(json.loads, handle) if r.get("tid")}
+        for task in tasks:  # rebuild the index as if the earlier tasks had just run
+            r = done.get(task["tid"])
+            if task_reuse is None or r is None or not r["passed"] or r["reused"]:
+                continue
+            answer = read_answer(os.path.join(run_root, task["tid"]))
+            if answer:
+                task_reuse.add(task, answer)
+
+    passed = sum(done[t["tid"]]["passed"] for t in tasks if t["tid"] in done)
+    with open(out_path, "a" if done else "w", encoding="utf-8") as out:
         for i, task in enumerate(tasks, 1):
+            if task["tid"] in done:
+                continue
             record = run_task(args.dataset, env, task, os.path.join(run_root, task["tid"]),
                               task_reuse, use_content)
             out.write(json.dumps(record) + "\n")

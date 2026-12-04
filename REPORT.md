@@ -111,39 +111,39 @@ All 606 folded outputs rebuild exactly into the original. Since tool results sta
 
 ## Live agent runs (four configurations)
 
-I evaluated 8 datasets: 4 record-based (`tickets`, `bugs`, `docs`, `citations`) and 4 corpus-based (`hosts`, `configs`, `code`, `revisions`), all with `gemini-3.5-flash-lite` and the same prompt. I ran the first 2 tasks of each dataset, so 16 tasks × 4 configurations = 64 runs.
+I evaluated 8 datasets: 4 record-based (`tickets`, `bugs`, `docs`, `citations`) and 4 corpus-based (`hosts`, `configs`, `code`, `revisions`), all with `gemini-3.5-flash-lite` and the same prompt. I ran the first 3 tasks of each dataset, so 24 tasks × 4 configurations = 96 runs.
 
 Overall (mean per task, change vs. baseline):
 
 | config | accuracy | tasks reused | input tokens | tool calls | model requests | time (s) | MinHash overhead |
 |---|---|---|---|---|---|---|---|
-| baseline | 15/16 (93.8%) | 0 | 101,365 | 12.3 | 13.3 | 80.2 | 0 ms |
-| task only | **16/16 (100%)** | 3 | 91,883 (−9%) | 9.4 (−23%) | 10.2 (−23%) | 40.3 (−50%) | 1.1 ms |
-| content only | 14/16 (87.5%) | 0 | 81,484 (−20%) | 11.5 (−7%) | 12.5 (−6%) | 32.4 (−60%) | 105 ms |
-| both | **16/16 (100%)** | 3 | 53,462 (**−47%**) | 8.4 (**−31%**) | 9.2 (**−30%**) | 48.9 (−39%) | 76 ms |
+| baseline | 20/24 (83.3%) | 0 | 107,036 | 11.5 | 12.5 | 70.7 | 0 ms |
+| task only | **23/24 (95.8%)** | 6 | 91,566 (−14%) | 8.4 (**−27%**) | 9.1 (**−27%**) | 36.0 (−49%) | 1.0 ms |
+| content only | 20/24 (83.3%) | 0 | 98,797 (−8%) | 11.5 (0%) | 12.5 (0%) | 38.7 (−45%) | 119 ms |
+| both | 21/24 (87.5%) | 6 | 135,440 (+26%) | 9.2 (−20%) | 9.9 (−21%) | 49.6 (−30%) | 85 ms |
 
-Per dataset (input tokens per task, accuracy out of 2, ♻ = one task answered by task reuse):
+Per dataset (input tokens per task, accuracy out of 3, ♻ = one task answered by task reuse):
 
 | dataset | baseline | task only | content only | both |
 |---|---|---|---|---|
-| tickets | 86,585 (1/2) | 37,849 (2/2) | 45,634 (2/2) | 91,192 (2/2) |
-| bugs | 184,928 (2/2) | 419,264 (2/2) | 93,655 (2/2) | 42,266 (2/2) |
-| docs | 26,781 (2/2) | 51,452 (2/2) | 55,213 (2/2) | 29,620 (2/2) |
-| citations | 92,803 (2/2) | 19,016 (2/2) ♻ | 188,046 (1/2) | 19,958 (2/2) ♻ |
-| hosts | 81,571 (2/2) | 33,236 (2/2) | 87,648 (2/2) | 81,248 (2/2) |
-| configs | 65,672 (2/2) | 12,594 (2/2) ♻ | 46,156 (2/2) | 88,969 (2/2) ♻ |
-| code | 192,720 (2/2) | 137,875 (2/2) | 53,118 (2/2) | 55,807 (2/2) |
-| revisions | 79,856 (2/2) | 23,780 (2/2) ♻ | 82,406 (1/2) | 18,633 (2/2) ♻ |
+| tickets | 64,591 (1/3) | 32,094 (3/3) | 37,290 (3/3) | 67,656 (3/3) |
+| bugs | 146,086 (3/3) | 328,934 (3/3) | 88,381 (2/3) | 108,269 (2/3) |
+| docs | 80,286 (3/3) | 34,301 (3/3) ♻ | 69,055 (3/3) | 19,747 (3/3) ♻ |
+| citations | 154,222 (2/3) | 151,228 (2/3) ♻ | 295,890 (2/3) | 684,172 (2/3) ♻ |
+| hosts | 78,649 (3/3) | 22,158 (3/3) ♻ | 82,272 (3/3) | 54,165 (3/3) ♻ |
+| configs | 71,459 (3/3) | 8,396 (3/3) ♻♻ | 42,827 (3/3) | 59,313 (3/3) ♻♻ |
+| code | 147,317 (3/3) | 112,232 (3/3) | 60,197 (3/3) | 49,415 (3/3) |
+| revisions | 113,678 (2/3) | 43,187 (3/3) ♻ | 114,461 (1/3) | 40,779 (2/3) ♻ |
 
 ![Efficiency vs correctness](results/live_overall.png)
 
 ![Input tokens by dataset](results/live_by_dataset.png)
 
-Task reuse hit 3 times live and all 3 were correct (`citations` `T-6aebce`, `configs` `T-b06652` and `revisions` `T-eeb8ed`), each costing 0 requests and about 1 ms instead of 22, 13 and 11 requests in the baseline. Both content-only failures were the model's mistakes rather than lost information: `citations` `T-aeee29` had 0 folds, and in `revisions` `T-73df3b` the one fold was correct but the agent mixed up two revisions. Since the model isn't deterministic, some per-dataset differences are run-to-run variation (for example `bugs` "task only" used more tokens than baseline with no reuse at all).
+Task reuse hit 6 times live (`docs`, `citations`, `hosts`, `revisions` and twice in `configs`) and all 6 were correct, each costing 0 requests and about 1 ms instead of 10–22 requests in the baseline. None of the content-reuse failures came from lost information: `bugs` `T-8d0531` and `citations` `T-aeee29` had 0 folds, in `revisions` `T-73df3b` the one fold was correct but the agent mixed up two revisions, and `revisions` `T-5e8199` also failed in the baseline. Since the model isn't deterministic, some per-dataset differences are run-to-run variation (for example `bugs` "task only" used more tokens than baseline with no reuse at all).
 
 ## Overhead vs. savings
 
-A task-reuse lookup takes about 1 ms and saves a whole agent run when it hits (11–22 requests live). Content reuse costs 4–8 ms per output offline and about 100 ms per task live, and saves 42–60% of tool output on the corpus datasets. Both overheads are thousands of times smaller than one model request.
+A task-reuse lookup takes about 1 ms and saves a whole agent run when it hits (10–22 requests live). Content reuse costs 4–8 ms per output offline and about 120 ms per task live, and saves 42–60% of tool output on the corpus datasets. Both overheads are thousands of times smaller than one model request.
 
 # Answers to the questions
 
@@ -151,7 +151,7 @@ A task-reuse lookup takes about 1 ms and saves a whole agent run when it hits (1
 
 When the stream has repeats and the answer depends on fields you can check. Offline it skipped the agent on 17–32% of tasks. It works best on `docs` and `citations`, where the answer only depends on the request, and on the corpus datasets, where `scenario`, `kind` and `target` fully describe the request and the agent would otherwise read a whole directory. It helps less in `tickets`, where the deciding cue is buried in free text, so a high threshold is needed and paraphrased duplicates are lost.
 
-A duplicate eliminates agent execution entirely when it passes both the similarity threshold and the field check, and all matching candidates agree on the answer. Then the verified answer is written straight to `answer.json` and the agent never starts. When testing, this happened on 3 tasks, which each cost 0 requests, 0 tool calls and about 1 ms instead of 22, 13 and 11 requests in the baseline.
+A duplicate eliminates agent execution entirely when it passes both the similarity threshold and the field check, and all matching candidates agree on the answer. Then the verified answer is written straight to `answer.json` and the agent never starts. In the live runs this happened on 6 of 24 tasks, which each cost 0 requests, 0 tool calls and about 1 ms instead of 10–22 requests in the baseline.
 
 **2. Is high similarity sufficient for safe reuse?**
 
@@ -171,7 +171,7 @@ It helps less on `logs` and `threads` (0%). In `logs`, every line has its own ti
 
 **5. Which optimization is more valuable?**
 
-Compared to baseline, task reuse got 16/16 with −9% input tokens, −23% tool calls and −50% time, while content reuse got 14/16 with −20% input tokens, −7% tool calls and −60% time. Task reuse is more valuable when it applies, since a hit removes the whole run, and it cut tool calls and requests much more than content reuse. Its accuracy stayed at 100%, but only because the policy is conservative, since a wrong reuse can't be recovered. Content reuse saved more input tokens on average but barely changed tool calls, because the agent still makes the same calls and just gets shorter outputs. Its two failures were model mistakes, not lost information. The time differences are mostly noise from Gemini's server retries. I would prefer task reuse for streams with many repeated requests and checkable fields (like support tickets), and content reuse for tasks that read many similar files (like config audits). Using both gave the biggest reduction (16/16, −47% input tokens, −31% tool calls).
+Compared to baseline (20/24), task reuse got 23/24 with −14% input tokens, −27% tool calls and −49% time, while content reuse got 20/24 with −8% input tokens, 0% tool calls and −45% time (−22% and −19% tokens without the runaway `T-3f588b` run). Task reuse is more valuable when it applies, since a hit removes the whole run, so it cuts tool calls and requests, not just tokens. All 6 of its reuses were correct, but only because the policy is conservative, since a wrong reuse can't be recovered. Content reuse doesn't change tool calls, because the agent still makes the same calls and just gets shorter outputs, and none of its failures came from a fold. The time differences are mostly noise from Gemini's server retries. I would prefer task reuse for streams with many repeated requests and checkable fields (like support tickets), and content reuse for tasks that read many similar files (like config audits). Using both gave the biggest reduction once the runaway run is left out (−46% input tokens, −20% tool calls).
 
 **6. What are the limitations of MinHash for agents?**
 
@@ -195,7 +195,7 @@ mkdir -p ~/.config/spartacus && echo 'GEMINI_API_KEY=<your key>' > ~/.config/spa
 # 3. Offline evaluation, no API calls (~75 s): writes results/offline/
 python3 offline_eval.py
 
-# 4. Live runs: 4 configs x 8 datasets on every task (the tables above used the first 2 tasks: LIMIT=2)
+# 4. Live runs: 4 configs x 8 datasets on every task (the tables above used the first 3 tasks)
 LIMIT=70 sh run_all.sh
 #    one dataset/config:  python3 run_eval.py --dataset tickets --config both
 

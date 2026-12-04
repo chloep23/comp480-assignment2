@@ -9,7 +9,7 @@ for d in tickets bugs docs citations hosts configs code revisions; do
     if [ -f "results/$d/$c.jsonl" ] && [ "$(wc -l < "results/$d/$c.jsonl")" -ge "$LIMIT" ]; then
       continue
     fi
-    python3 -u run_eval.py --dataset "$d" --config "$c" --limit "$LIMIT" > "logs/${d}_${c}.log" 2>&1
+    python3 -u run_eval.py --dataset "$d" --config "$c" --limit "$LIMIT" --resume >> "logs/${d}_${c}.log" 2>&1
     tail -n 1 "logs/${d}_${c}.log"
   done
 done
